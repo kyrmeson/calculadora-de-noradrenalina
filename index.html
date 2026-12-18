@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <!-- Meta tags essenciais para experiência nativa no iOS / Safari -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Noradrenalina">
+    <meta name="theme-color" content="#F2F2F7">
+    <title>Calculadora de Noradrenalina</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Fonte Inter como fallback refinado para a SF Pro no não-iOS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: [
+                            '-apple-system',
+                            'BlinkMacSystemFont',
+                            '"SF Pro Display"',
+                            '"SF Pro Text"',
+                            'Inter',
+                            'sans-serif'
+                        ],
+                    },
+                    colors: {
+                        iosBg: '#F2F2F7',
+                        iosCard: '#FFFFFF',
+                        iosBlue: '#007AFF',
+                        iosGreen: '#34C759',
+                        iosOrange: '#FF9500',
+                        iosRed: '#FF3B30',
+                        iosGray: '#8E8E93',
+                        iosSeparator: '#E5E5EA',
+                    },
+                    boxShadow: {
+                        'ios': '0 2px 12px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02)',
+                        'ios-seg': '0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Ajustes finos estilo iOS nativo */
+        body {
+            background-color: #F2F2F7;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(env(safe-area-inset-bottom) + 2rem);
+        }
+
+        /* Estilização customizada do Slider (UISlider) */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #E5E5EA;
+            border-radius: 999px;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            height: 26px;
+            width: 26px;
+            border-radius: 50%;
+            background: #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 0 1px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -10px;
+            transition: transform 0.1s ease;
+        }
+
+        input[type=range]:active::-webkit-slider-thumb {
+            transform: scale(1.1);
+        }
+
+        /* Remove setas nativas de input number */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Transição suave para o acordeão */
+        .accordion-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.28s ease-out;
+        }
+        .accordion-content.open {
+            grid-template-rows: 1fr;
+        }
+        .accordion-inner {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="text-slate-900 min-h-screen">
+
+    <!-- Container Principal (Largura otimizada para iPhone / Desktop centralizado) -->
+    <main class="max-w-lg mx-auto px-4 pt-4 pb-8 space-y-5">
+
+        <!-- Header Estilo iOS Navigation Bar (Large Title) -->
+        <header class="flex items-center justify-between pt-2">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-iosGray">Suporte Vasoativo</p>
+                <h1 class="text-[28px] leading-tight font-bold tracking-tight text-black">Noradrenalina</h1>
+            </div>
+            <!-- Ícone decorativo estilo Apple Health -->
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 flex items-center justify-center shadow-sm text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                    <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>
+                </svg>
+            </div>
+        </header>
+
+        <!-- Segmented Control Estilo iOS -->
+        <div class="bg-[#E3E3E8] p-[3px] rounded-xl flex relative select-none" role="tablist" aria-label="Modo de conversão">
+            <button id="tab-flow-to-dose" role="tab" aria-selected="true"
+                class="flex-1 py-2 px-2 rounded-[9px] text-[13px] font-semibold transition-all duration-200 bg-white text-black shadow-ios-seg leading-tight">
+                Vazão → Dose<br>
+                <span class="text-[11px] font-normal text-iosGray">mL/h para mcg/kg/min</span>
+            </button>
+            <button id="tab-dose-to-flow" role="tab" aria-selected="false"
+                class="flex-1 py-2 px-2 rounded-[9px] text-[13px] font-medium transition-all duration-200 text-slate-600 hover:text-black leading-tight">
+                Dose → Vazão<br>
+                <span class="text-[11px] font-normal text-iosGray">mcg/kg/min para mL/h</span>
+            </button>
+        </div>
+
+        <!-- Card de Resultado em Destaque (Estilo Métrica Apple Health) -->
+        <section class="bg-iosCard rounded-3xl p-5 shadow-ios border border-black/[0.03] relative overflow-hidden">
+            <div class="flex items-start justify-between mb-1">
+                <span id="result-label" class="text-[13px] font-semibold text-iosGray uppercase tracking-wide">
+                    Dose Resultante
+                </span>
+                <!-- Badge de Faixa de Dose -->
+                <span id="dose-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-emerald-100 text-emerald-800 transition-colors duration-200">
+                    <span id="dose-badge-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="dose-badge-text">Dose Baixa</span>
+                </span>
+            </div>
+
+            <!-- Valor Principal Grande -->
+            <div class="flex items-baseline gap-2 mt-1 mb-3">
+                <span id="main-result" class="text-[48px] leading-none font-bold tracking-tight tabular-nums text-black">0,00</span>
+                <span id="main-result-unit" class="text-[18px] font-semibold text-iosGray">mcg/kg/min</span>
+            </div>
+
+            <!-- Barra Visual de Intensidade da Dose -->
+            <div class="mb-4">
+                <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
+                    <div class="w-[15%] h-full bg-iosGreen/25 border-r border-white"></div>
+                    <div class="w-[45%] h-full bg-iosOrange/25 border-r border-white"></div>
+                    <div class="w-[40%] h-full bg-iosRed/25"></div>
+                </div>
+                <!-- Ponteiro / Progresso sobreposto -->
+                <div class="relative -mt-2.5 h-2.5 w-full rounded-full pointer-events-none">
+                    <div id="dose-bar-fill" class="h-full rounded-full bg-iosGreen transition-all duration-300" style="width: 10%;"></div>
+                </div>
+                <div class="flex justify-between text-[10px] font-medium text-iosGray mt-1.5 px-0.5">
+                    <span>0</span>
+                    <span>Baixa (&lt;0,1)</span>
+                    <span>Moderada (0,1–0,5)</span>
+                    <span>Alta (&gt;0,5)</span>
+                </div>
+            </div>
+
+            <!-- Grid de Métricas Secundárias -->
+            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-iosSeparator">
+                <div class="bg-iosBg/70 rounded-2xl p-2.5 text-center">
+                    <p class="text-[11px] font-medium text-iosGray">Concentração</p>
+                    <p class="text-[15px] font-bold tabular-nums text-black mt-0.5"><span id="sub-conc">64</span></p>
+                    <p class="text-[10px] text-iosGray">mcg/mL</p>
+                </div>
+                <div class="bg-iosBg/70 rounded-2xl p-2.5 text-center">
+                    <p class="text-[11px] font-medium text-iosGray">Dose Total</p>
+                    <p class="text-[15px] font-bold tabular-nums text-black mt-0.5"><span id="sub-mcg-min">0,0</span></p>
+                    <p class="text-[10px] text-iosGray">mcg/min</p>
+                </div>
+                <div class="bg-iosBg/70 rounded-2xl p-2.5 text-center">
+                    <p class="text-[11px] font-medium text-iosGray">Taxa Horária</p>
+                    <p class="text-[15px] font-bold tabular-nums text-black mt-0.5"><span id="sub-mg-h">0,00</span></p>
+                    <p class="text-[10px] text-iosGray">mg/h</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Grupo de Entradas Estilo iOS Inset Grouped List -->
+        <section class="bg-iosCard rounded-3xl shadow-ios border border-black/[0.03] divide-y divide-iosSeparator overflow-hidden">
+
+            <!-- Campo Principal (Dinâmico: Vazão OU Dose) -->
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <label id="primary-input-label" for="primary-input" class="text-[15px] font-semibold text-black">
+                        Vazão da Bomba
+                    </label>
+                    <div class="flex items-center bg-iosBg rounded-xl px-3 py-1.5 border border-black/[0.05] focus-within:ring-2 focus-within:ring-iosBlue/40">
+                        <input type="number" id="primary-input" step="any" inputmode="decimal" value="10"
+                            class="w-20 text-right bg-transparent font-bold text-[18px] tabular-nums text-iosBlue outline-none">
+                        <span id="primary-input-unit" class="ml-1.5 text-[13px] font-semibold text-iosGray">mL/h</span>
+                    </div>
+                </div>
+                <input type="range" id="primary-slider" min="0" max="60" step="0.5" value="10">
+                <div class="flex justify-between text-[11px] text-iosGray mt-1 tabular-nums">
+                    <span id="slider-min-label">0</span>
+                    <span id="slider-mid-label">30 mL/h</span>
+                    <span id="slider-max-label">60 mL/h</span>
+                </div>
+            </div>
+
+            <!-- Peso do Paciente -->
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="weight-input" class="text-[15px] font-semibold text-black">
+                        Peso do Paciente
+                    </label>
+                    <div class="flex items-center bg-iosBg rounded-xl px-3 py-1.5 border border-black/[0.05] focus-within:ring-2 focus-within:ring-iosBlue/40">
+                        <input type="number" id="weight-input" step="0.5" inputmode="decimal" value="70" min="1" max="300"
+                            class="w-16 text-right bg-transparent font-bold text-[18px] tabular-nums text-black outline-none">
+                        <span class="ml-1.5 text-[13px] font-semibold text-iosGray">kg</span>
+                    </div>
+                </div>
+                <input type="range" id="weight-slider" min="30" max="150" step="1" value="70">
+            </div>
+
+            <!-- Concentração da Solução (Presets + Personalizada) -->
+            <div class="p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-[15px] font-semibold text-black">Concentração da Solução</span>
+                    <span id="conc-badge-text" class="text-[13px] font-semibold text-iosBlue tabular-nums">64 mcg/mL</span>
+                </div>
+
+                <!-- Chips / Presets -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="presets-container">
+                    <button type="button" data-mg="4" data-ml="250"
+                        class="preset-btn py-2 px-2.5 rounded-xl text-left border transition-all border-iosSeparator bg-iosBg/50 text-slate-700">
+                        <div class="text-[12px] font-bold">Padrão</div>
+                        <div class="text-[11px] opacity-80">4 mg / 250 mL</div>
+                        <div class="text-[10px] font-semibold text-iosGray mt-0.5">16 mcg/mL</div>
+                    </button>
+                    <button type="button" data-mg="8" data-ml="250"
+                        class="preset-btn py-2 px-2.5 rounded-xl text-left border transition-all border-iosSeparator bg-iosBg/50 text-slate-700">
+                        <div class="text-[12px] font-bold">Dobrada</div>
+                        <div class="text-[11px] opacity-80">8 mg / 250 mL</div>
+                        <div class="text-[10px] font-semibold text-iosGray mt-0.5">32 mcg/mL</div>
+                    </button>
+                    <button type="button" data-mg="16" data-ml="250"
+                        class="preset-btn py-2 px-2.5 rounded-xl text-left border transition-all border-iosBlue bg-iosBlue/10 text-iosBlue ring-1 ring-iosBlue/30">
+                        <div class="text-[12px] font-bold">Concentrada</div>
+                        <div class="text-[11px] opacity-90">16 mg / 250 mL</div>
+                        <div class="text-[10px] font-semibold mt-0.5">64 mcg/mL</div>
+                    </button>
+                    <button type="button" data-mg="32" data-ml="250"
+                        class="preset-btn py-2 px-2.5 rounded-xl text-left border transition-all border-iosSeparator bg-iosBg/50 text-slate-700">
+                        <div class="text-[12px] font-bold">Quadruplicada</div>
+                        <div class="text-[11px] opacity-80">32 mg / 250 mL</div>
+                        <div class="text-[10px] font-semibold text-iosGray mt-0.5">128 mcg/mL</div>
+                    </button>
+                    <button type="button" id="preset-custom-btn" data-custom="true"
+                        class="preset-btn col-span-2 sm:col-span-2 py-2 px-3 rounded-xl text-left border transition-all border-iosSeparator bg-iosBg/50 text-slate-700 flex items-center justify-between">
+                        <div>
+                            <div class="text-[12px] font-bold">Personalizada</div>
+                            <div class="text-[11px] opacity-80">Definir mg e volume total (mL)</div>
+                        </div>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-iosGray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
+                </div>
+
+                <!-- Campos de Diluição Personalizada (Ocultos por padrão) -->
+                <div id="custom-dilution-fields" class="hidden grid grid-cols-2 gap-3 pt-2">
+                    <div class="bg-iosBg rounded-xl p-2.5 border border-black/[0.04]">
+                        <label for="custom-mg" class="block text-[11px] font-semibold text-iosGray mb-1">Noradrenalina (mg)</label>
+                        <input type="number" id="custom-mg" value="16" min="0.1" step="0.5" inputmode="decimal"
+                            class="w-full bg-transparent font-bold text-[17px] tabular-nums text-black outline-none">
+                    </div>
+                    <div class="bg-iosBg rounded-xl p-2.5 border border-black/[0.04]">
+                        <label for="custom-ml" class="block text-[11px] font-semibold text-iosGray mb-1">Volume Total (mL)</label>
+                        <input type="number" id="custom-ml" value="250" min="1" step="10" inputmode="decimal"
+                            class="w-full bg-transparent font-bold text-[17px] tabular-nums text-black outline-none">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabela de Referência Rápida -->
+        <section class="bg-iosCard rounded-3xl p-4 shadow-ios border border-black/[0.03]">
+            <div class="flex items-center justify-between mb-3 px-1">
+                <h2 class="text-[16px] font-bold text-black">Tabela de Referência Rápida</h2>
+                <span id="ref-table-subtitle" class="text-[12px] font-medium text-iosGray">70 kg • 64 mcg/mL</span>
+            </div>
+            <div class="overflow-hidden rounded-2xl border border-iosSeparator">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-iosBg text-[11px] font-semibold uppercase tracking-wide text-iosGray border-b border-iosSeparator">
+                            <th class="py-2.5 px-3">Dose (mcg/kg/min)</th>
+                            <th class="py-2.5 px-3 text-center">Faixa</th>
+                            <th class="py-2.5 px-3 text-right">Vazão (mL/h)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reference-table-body" class="divide-y divide-iosSeparator text-[14px] tabular-nums">
+                        <!-- Gerado dinamicamente via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Acordeão Expansível: Fórmulas Usadas -->
+        <section class="bg-iosCard rounded-3xl shadow-ios border border-black/[0.03] overflow-hidden">
+            <button id="formulas-toggle" type="button" aria-expanded="false"
+                class="w-full p-4 flex items-center justify-between text-left active:bg-iosBg/50 transition-colors">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-iosBlue/10 text-iosBlue flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M4 15l4-8 4 8"/><path d="M5.5 12h5"/><path d="M16 11v4"/><path d="M14 13h4"/></svg>
+                    </div>
+                    <span class="text-[15px] font-semibold text-black">Fórmulas usadas (passo a passo)</span>
+                </div>
+                <svg id="formulas-chevron" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-iosGray transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+
+            <div id="formulas-content" class="accordion-content">
+                <div class="accordion-inner">
+                    <div class="px-4 pb-4 pt-1 border-t border-iosSeparator space-y-3 text-[13px] text-slate-700 leading-relaxed">
+                        <div class="bg-iosBg rounded-xl p-3">
+                            <p class="font-semibold text-black mb-1">1. Concentração da solução (mcg/mL)</p>
+                            <p class="font-mono text-[12px] text-iosBlue" id="formula-step-1"></p>
+                        </div>
+                        <div class="bg-iosBg rounded-xl p-3">
+                            <p class="font-semibold text-black mb-1" id="formula-step-2-title">2. Conversão Vazão → Dose</p>
+                            <p class="font-mono text-[12px] text-iosBlue" id="formula-step-2"></p>
+                        </div>
+                        <div class="bg-iosBg rounded-xl p-3">
+                            <p class="font-semibold text-black mb-1">3. Conversões equivalentes</p>
+                            <p class="font-mono text-[12px] text-slate-600" id="formula-step-3"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Aviso Legal / Clínico no Rodapé -->
+        <footer class="pt-1 px-2 text-center">
+            <p class="text-[11px] leading-relaxed text-iosGray">
+                <strong>Aviso:</strong> Ferramenta de apoio ao cálculo. Sempre confira a prescrição médica, a concentração da ampola (hemitartarato vs. base) e o protocolo institucional.
+            </p>
+        </footer>
+
+    </main>
+
+    <script>
+        /**
+         * Estado global da calculadora
+         */
+        const state = {
+            mode: 'flowToDose', // 'flowToDose' | 'doseToFlow'
+            weight: 70,         // kg
+            mg: 16,             // mg de noradrenalina
+            ml: 250,            // mL de volume total
+            flowRate: 10,       // mL/h
+            targetDose: 0.15,   // mcg/kg/min
+            isCustomDilution: false
+        };
+
+        // Elementos do DOM
+        const el = {
+            tabFlowToDose: document.getElementById('tab-flow-to-dose'),
+            tabDoseToFlow: document.getElementById('tab-dose-to-flow'),
+
+            resultLabel: document.getElementById('result-label'),
+            mainResult: document.getElementById('main-result'),
+            mainResultUnit: document.getElementById('main-result-unit'),
+            doseBadge: document.getElementById('dose-badge'),
+            doseBadgeDot: document.getElementById('dose-badge-dot'),
+            doseBadgeText: document.getElementById('dose-badge-text'),
+            doseBarFill: document.getElementById('dose-bar-fill'),
+
+            subConc: document.getElementById('sub-conc'),
+            subMcgMin: document.getElementById('sub-mcg-min'),
+            subMgH: document.getElementById('sub-mg-h'),
+
+            primaryInputLabel: document.getElementById('primary-input-label'),
+            primaryInput: document.getElementById('primary-input'),
+            primaryInputUnit: document.getElementById('primary-input-unit'),
+            primarySlider: document.getElementById('primary-slider'),
+            sliderMinLabel: document.getElementById('slider-min-label'),
+            sliderMidLabel: document.getElementById('slider-mid-label'),
+            sliderMaxLabel: document.getElementById('slider-max-label'),
+
+            weightInput: document.getElementById('weight-input'),
+            weightSlider: document.getElementById('weight-slider'),
+
+            concBadgeText: document.getElementById('conc-badge-text'),
+            presetBtns: document.querySelectorAll('.preset-btn'),
+            customDilutionFields: document.getElementById('custom-dilution-fields'),
+            customMg: document.getElementById('custom-mg'),
+            customMl: document.getElementById('custom-ml'),
+
+            refTableSubtitle: document.getElementById('ref-table-subtitle'),
+            refTableBody: document.getElementById('reference-table-body'),
+
+            formulasToggle: document.getElementById('formulas-toggle'),
+            formulasContent: document.getElementById('formulas-content'),
+            formulasChevron: document.getElementById('formulas-chevron'),
+            formulaStep1: document.getElementById('formula-step-1'),
+            formulaStep2Title: document.getElementById('formula-step-2-title'),
+            formulaStep2: document.getElementById('formula-step-2'),
+            formulaStep3: document.getElementById('formula-step-3'),
+        };
+
+        /**
+         * Formatação de números no padrão pt-BR
+         */
+        function fmt(value, decimals = 2) {
+            if (!Number.isFinite(value)) return '0,00';
+            return value.toLocaleString('pt-BR', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        /**
+         * Classifica a faixa clínica de dose (mcg/kg/min)
+         */
+        function getDoseCategory(dose) {
+            if (dose < 0.1) {
+                return {
+                    label: 'Dose Baixa',
+                    short: 'Baixa',
+                    badgeClass: 'bg-emerald-100 text-emerald-800',
+                    dotClass: 'bg-emerald-500',
+                    barColor: 'bg-iosGreen'
+                };
+            } else if (dose <= 0.5) {
+                return {
+                    label: 'Dose Moderada',
+                    short: 'Moderada',
+                    badgeClass: 'bg-amber-100 text-amber-800',
+                    dotClass: 'bg-amber-500',
+                    barColor: 'bg-iosOrange'
+                };
+            } else {
+                return {
+                    label: 'Dose Alta',
+                    short: 'Alta',
+                    badgeClass: 'bg-red-100 text-red-800',
+                    dotClass: 'bg-red-500',
+                    barColor: 'bg-iosRed'
+                };
+            }
+        }
+
+        /**
+         * Atualiza toda a interface com base no estado atual
+         */
+        function updateUI() {
+            const safeWeight = Math.max(0.1, Number(state.weight) || 70);
+            const safeMg = Math.max(0, Number(state.mg) || 0);
+            const safeMl = Math.max(0.1, Number(state.ml) || 1);
+            const concentration = (safeMg * 1000) / safeMl; // mcg/mL
+
+            let doseMcgKgMin = 0;
+            let flowMlH = 0;
+
+            if (state.mode === 'flowToDose') {
+                flowMlH = Math.max(0, Number(state.flowRate) || 0);
+                // Dose (mcg/kg/min) = (Vazão * Concentração) / (Peso * 60)
+                doseMcgKgMin = (flowMlH * concentration) / (safeWeight * 60);
+
+                el.resultLabel.textContent = 'Dose Resultante';
+                el.mainResult.textContent = fmt(doseMcgKgMin, 3);
+                el.mainResultUnit.textContent = 'mcg/kg/min';
+            } else {
+                doseMcgKgMin = Math.max(0, Number(state.targetDose) || 0);
+                // Vazão (mL/h) = (Dose * Peso * 60) / Concentração
+                flowMlH = concentration > 0 ? (doseMcgKgMin * safeWeight * 60) / concentration : 0;
+
+                el.resultLabel.textContent = 'Vazão Necessária';
+                el.mainResult.textContent = fmt(flowMlH, 1);
+                el.mainResultUnit.textContent = 'mL/h';
+            }
+
+            // Métricas secundárias
+            const mcgMin = doseMcgKgMin * safeWeight;
+            const mgH = (mcgMin * 60) / 1000;
+
+            el.subConc.textContent = fmt(concentration, concentration % 1 === 0 ? 0 : 1);
+            el.concBadgeText.textContent = `${fmt(concentration, concentration % 1 === 0 ? 0 : 1)} mcg/mL`;
+            el.subMcgMin.textContent = fmt(mcgMin, 1);
+            el.subMgH.textContent = fmt(mgH, 2);
+
+            // Badge e barra visual de faixa de dose
+            const cat = getDoseCategory(doseMcgKgMin);
+            el.doseBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold transition-colors duration-200 ${cat.badgeClass}`;
+            el.doseBadgeDot.className = `w-2 h-2 rounded-full ${cat.dotClass}`;
+            el.doseBadgeText.textContent = cat.label;
+
+            // Mapeamento visual da barra (0 a 1.0 mcg/kg/min -> 0% a 100%)
+            let barPercent = 0;
+            if (doseMcgKgMin < 0.1) {
+                barPercent = (doseMcgKgMin / 0.1) * 15;
+            } else if (doseMcgKgMin <= 0.5) {
+                barPercent = 15 + ((doseMcgKgMin - 0.1) / 0.4) * 45;
+            } else {
+                barPercent = 60 + Math.min(((doseMcgKgMin - 0.5) / 0.5) * 40, 40);
+            }
+            el.doseBarFill.style.width = `${Math.max(2, Math.min(100, barPercent))}%`;
+            el.doseBarFill.className = `h-full rounded-full transition-all duration-300 ${cat.barColor}`;
+
+            // Atualiza tabela de referência rápida
+            updateReferenceTable(safeWeight, concentration);
+
+            // Atualiza passo a passo das fórmulas
+            updateFormulas(safeWeight, safeMg, safeMl, concentration, flowMlH, doseMcgKgMin, mcgMin, mgH);
+        }
+
+        /**
+         * Gera a tabela de referência rápida (0,05 até 1,0 mcg/kg/min)
+         */
+        function updateReferenceTable(weight, concentration) {
+            el.refTableSubtitle.textContent = `${fmt(weight, weight % 1 === 0 ? 0 : 1)} kg • ${fmt(concentration, concentration % 1 === 0 ? 0 : 1)} mcg/mL`;
+
+            const doses = [0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0];
+            let html = '';
+
+            doses.forEach(d => {
+                const flow = concentration > 0 ? (d * weight * 60) / concentration : 0;
+                const cat = getDoseCategory(d);
+
+                html += `
+                    <tr class="hover:bg-iosBg/50 transition-colors">
+                        <td class="py-2.5 px-3 font-semibold text-black">${fmt(d, 2)}</td>
+                        <td class="py-2.5 px-3 text-center">
+                            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${cat.badgeClass}">
+                                ${cat.short}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-bold text-iosBlue">${fmt(flow, 1)}</td>
+                    </tr>
+                `;
+            });
+
+            el.refTableBody.innerHTML = html;
+        }
+
+        /**
+         * Atualiza o texto explicativo das fórmulas
+         */
+        function updateFormulas(weight, mg, ml, conc, flow, dose, mcgMin, mgH) {
+            el.formulaStep1.textContent = `(${fmt(mg, 1)} mg × 1000) ÷ ${fmt(ml, 0)} mL = ${fmt(conc, 1)} mcg/mL`;
+
+            if (state.mode === 'flowToDose') {
+                el.formulaStep2Title.textContent = '2. Vazão (mL/h) → Dose (mcg/kg/min)';
+                el.formulaStep2.textContent = `(${fmt(flow, 1)} × ${fmt(conc, 1)}) ÷ (${fmt(weight, 1)} × 60) = ${fmt(dose, 3)} mcg/kg/min`;
+            } else {
+                el.formulaStep2Title.textContent = '2. Dose (mcg/kg/min) → Vazão (mL/h)';
+                el.formulaStep2.textContent = `(${fmt(dose, 3)} × ${fmt(weight, 1)} × 60) ÷ ${fmt(conc, 1)} = ${fmt(flow, 1)} mL/h`;
+            }
+
+            el.formulaStep3.textContent = `mcg/min = ${fmt(dose, 3)} × ${fmt(weight, 1)} = ${fmt(mcgMin, 1)} | mg/h = (${fmt(mcgMin, 1)} × 60) ÷ 1000 = ${fmt(mgH, 2)}`;
+        }
+
+        /**
+         * Alterna entre os modos (Segmented Control)
+         */
+        function setMode(newMode) {
+            state.mode = newMode;
+
+            if (newMode === 'flowToDose') {
+                el.tabFlowToDose.className = 'flex-1 py-2 px-2 rounded-[9px] text-[13px] font-semibold transition-all duration-200 bg-white text-black shadow-ios-seg leading-tight';
+                el.tabFlowToDose.setAttribute('aria-selected', 'true');
+                el.tabDoseToFlow.className = 'flex-1 py-2 px-2 rounded-[9px] text-[13px] font-medium transition-all duration-200 text-slate-600 hover:text-black leading-tight';
+                el.tabDoseToFlow.setAttribute('aria-selected', 'false');
+
+                el.primaryInputLabel.textContent = 'Vazão da Bomba';
+                el.primaryInputUnit.textContent = 'mL/h';
+                el.primarySlider.min = '0';
+                el.primarySlider.max = '60';
+                el.primarySlider.step = '0.5';
+                el.primarySlider.value = state.flowRate;
+                el.primaryInput.value = state.flowRate;
+                el.sliderMinLabel.textContent = '0';
+                el.sliderMidLabel.textContent = '30 mL/h';
+                el.sliderMaxLabel.textContent = '60 mL/h';
+            } else {
+                el.tabDoseToFlow.className = 'flex-1 py-2 px-2 rounded-[9px] text-[13px] font-semibold transition-all duration-200 bg-white text-black shadow-ios-seg leading-tight';
+                el.tabDoseToFlow.setAttribute('aria-selected', 'true');
+                el.tabFlowToDose.className = 'flex-1 py-2 px-2 rounded-[9px] text-[13px] font-medium transition-all duration-200 text-slate-600 hover:text-black leading-tight';
+                el.tabFlowToDose.setAttribute('aria-selected', 'false');
+
+                el.primaryInputLabel.textContent = 'Dose Desejada';
+                el.primaryInputUnit.textContent = 'mcg/kg/min';
+                el.primarySlider.min = '0';
+                el.primarySlider.max = '1.5';
+                el.primarySlider.step = '0.01';
+                el.primarySlider.value = state.targetDose;
+                el.primaryInput.value = state.targetDose;
+                el.sliderMinLabel.textContent = '0';
+                el.sliderMidLabel.textContent = '0,75 mcg/kg/min';
+                el.sliderMaxLabel.textContent = '1,5 mcg/kg/min';
+            }
+
+            updateUI();
+        }
+
+        // Eventos do Segmented Control
+        el.tabFlowToDose.addEventListener('click', () => setMode('flowToDose'));
+        el.tabDoseToFlow.addEventListener('click', () => setMode('doseToFlow'));
+
+        // Eventos do Input e Slider Principal
+        el.primaryInput.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val)) {
+                if (state.mode === 'flowToDose') {
+                    state.flowRate = val;
+                } else {
+                    state.targetDose = val;
+                }
+                el.primarySlider.value = Math.min(parseFloat(el.primarySlider.max), Math.max(0, val));
+            }
+            updateUI();
+        });
+
+        el.primarySlider.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (state.mode === 'flowToDose') {
+                state.flowRate = val;
+            } else {
+                state.targetDose = val;
+            }
+            el.primaryInput.value = val;
+            updateUI();
+        });
+
+        // Eventos do Peso
+        el.weightInput.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val)) {
+                state.weight = val;
+                el.weightSlider.value = Math.min(150, Math.max(30, val));
+            }
+            updateUI();
+        });
+
+        el.weightSlider.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            state.weight = val;
+            el.weightInput.value = val;
+            updateUI();
+        });
+
+        // Eventos dos Presets de Diluição
+        el.presetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Reseta estilos
+                el.presetBtns.forEach(b => {
+                    b.classList.remove('border-iosBlue', 'bg-iosBlue/10', 'text-iosBlue', 'ring-1', 'ring-iosBlue/30');
+                    b.classList.add('border-iosSeparator', 'bg-iosBg/50', 'text-slate-700');
+                });
+
+                // Aplica estilo ativo
+                btn.classList.remove('border-iosSeparator', 'bg-iosBg/50', 'text-slate-700');
+                btn.classList.add('border-iosBlue', 'bg-iosBlue/10', 'text-iosBlue', 'ring-1', 'ring-iosBlue/30');
+
+                if (btn.dataset.custom === 'true') {
+                    state.isCustomDilution = true;
+                    el.customDilutionFields.classList.remove('hidden');
+                    state.mg = parseFloat(el.customMg.value) || 0;
+                    state.ml = parseFloat(el.customMl.value) || 1;
+                } else {
+                    state.isCustomDilution = false;
+                    el.customDilutionFields.classList.add('hidden');
+                    state.mg = parseFloat(btn.dataset.mg);
+                    state.ml = parseFloat(btn.dataset.ml);
+                    el.customMg.value = state.mg;
+                    el.customMl.value = state.ml;
+                }
+                updateUI();
+            });
+        });
+
+        // Eventos dos campos personalizados
+        el.customMg.addEventListener('input', (e) => {
+            state.mg = parseFloat(e.target.value) || 0;
+            updateUI();
+        });
+        el.customMl.addEventListener('input', (e) => {
+            state.ml = parseFloat(e.target.value) || 1;
+            updateUI();
+        });
+
+        // Evento do Acordeão de Fórmulas
+        el.formulasToggle.addEventListener('click', () => {
+            const isOpen = el.formulasContent.classList.toggle('open');
+            el.formulasToggle.setAttribute('aria-expanded', isOpen);
+            el.formulasChevron.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+        });
+
+        // Inicialização
+        updateUI();
+    </script>
+</body>
+</html>
